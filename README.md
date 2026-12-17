@@ -43,7 +43,7 @@ telegram-shop-bot/
 │   ├── invoice.controller.js    # tab invoice
 │   ├── product.controller.js
 │   └── order.controller.js
-├── routes/ (page, chat, product, order)
+├── routes/ (page, chat, product, order, telegram)
 ├── bot/
 │   ├── bot.js
 │   └── handlers/start.handler.js, stok.handler.js   # KHUSUS admin
@@ -140,6 +140,52 @@ npm run dev
 5. Cek HP Telegram kamu — notifikasi masuk otomatis, lengkap sama sisa stok
 6. Coba juga jalur manual: isi form di kartu produk langsung (gak lewat chat)
 
+## Opsional: Pindah ke Mode Webhook (pakai ngrok)
+
+Secara default project ini jalan pake **long polling** biar langsung jalan di
+`localhost`. Kalau mau pindah ke **webhook** (misalnya buat simulasi produksi
+atau nyoba di lokal pake `ngrok`), kode webhook-nya udah disiapin dalam kondisi
+ter-comment.
+
+### 1. Jalankan tunnel HTTPS (ngrok)
+Telegram mewajibkan URL webhook pake **HTTPS publik**. Buat testing di lokal:
+1. Install ngrok dan daftarkan authtoken sekali aja:
+   ```bash
+   ngrok config add-authtoken <AUTHTOKEN_KAMU>
+   ```
+2. Arahkan ngrok ke `PORT` Express kamu (cek `PORT` di `.env`, misal `3030` atau `3000`):
+   ```bash
+   ngrok http 3030
+   ```
+3. Copy URL **HTTPS** yang muncul di bagian `Forwarding` (tanpa `/` di akhir), misalnya:
+   `https://xxxx.ngrok-free.app`
+
+### 2. Update `.env`
+Uncomment variabel webhook di `.env`:
+```env
+WEBHOOK_URL=https://xxxx.ngrok-free.app
+TELEGRAM_WEBHOOK_SECRET=isi-secret-bebas-disini
+```
+> `TELEGRAM_WEBHOOK_SECRET` sifatnya opsional, buat validasi header `X-Telegram-Bot-Api-Secret-Token` biar request ke webhook dipastikan beneran dari Telegram.
+
+### 3. Aktifkan kode webhook
+Uncomment blok `MODE WEBHOOK` dan comment bagian polling di 3 file berikut:
+1. `config/telegram.js` — pake `new TelegramBot(token)` tanpa `{ polling: true }`
+2. `bot/bot.js` — aktifkan `bot.setWebHook(...)` dan comment `bot.on("polling_error", ...)` + log polling
+3. `app.js` — aktifkan `const telegramRoutes = require("./routes/telegram.routes")` dan `app.use("/api/telegram", telegramRoutes)`
+
+### 4. Restart & verifikasi
+1. Jalankan ulang server (`npm run dev`).
+2. Chat `/start` atau `/stok` ke bot — di terminal ngrok bakal kelihatan request `POST /api/telegram/webhook` status `200`.
+3. Bisa juga cek status webhook di browser lewat:
+   `https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo`
+
+### Catatan penting
+- **URL ngrok gratis berubah tiap restart ngrok**: kalau ngrok dimatiin terus dinyalain lagi, update `WEBHOOK_URL` di `.env` lalu restart server.
+- **Kalau mau balik ke long polling**: comment lagi blok webhook & uncomment polling di 3 file di atas, terus hapus webhook yang nyangkut di server Telegram dengan buka:
+  `https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/deleteWebhook`
+  (kalau gak dihapus dulu, mode polling bakal kena error `409 Conflict`).
+
 ## Endpoint
 
 | Method | Endpoint | Keterangan |
@@ -150,6 +196,7 @@ npm run dev
 | POST | /api/chat | Endpoint chat AI (dipanggil `public/js/chat.js`) |
 | GET | /api/products | List produk (JSON) |
 | GET | /api/orders | List semua order (JSON) |
+| POST | /api/telegram/webhook | Penerima update Telegram (aktif kalau mode webhook di-uncomment) |
 
 ## Kenapa chat-nya "stateless" di server
 
