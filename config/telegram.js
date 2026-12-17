@@ -1,10 +1,12 @@
-require('dotenv').config();
-const TelegramBot = require('node-telegram-bot-api');
+require("dotenv").config();
+const TelegramBot = require("node-telegram-bot-api");
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 
-if (!token || token === 'isi-token-dari-botfather') {
-  console.warn('⚠️  TELEGRAM_BOT_TOKEN belum diset di .env, bot Telegram gak bakal jalan');
+if (!token || token === "isi-token-dari-botfather") {
+  console.warn(
+    "⚠️  TELEGRAM_BOT_TOKEN belum diset di .env, bot Telegram gak bakal jalan",
+  );
 }
 
 /**
@@ -21,8 +23,9 @@ if (!token || token === 'isi-token-dari-botfather') {
  * biasanya cukup buat development/tugas kuliah tapi bukan produksi
  * skala besar.
  */
-const bot = token
-  ? new TelegramBot(token, { polling: true })
-  : null;
+const bot = token ? new TelegramBot(token, { polling: true }) : null; // hapus bagian polling: true jika menggunakan webhook
+
+// --- MODE WEBHOOK (uncomment ini & comment baris polling di atas kalo mau pake webhook) ---
+// const bot = token ? new TelegramBot(token) : null; // polling mati (default: false), update masuk lewat POST /api/telegram/webhook
 
 module.exports = bot;

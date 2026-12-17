@@ -7,6 +7,8 @@ const productRoutes = require("./routes/product.routes");
 const orderRoutes = require("./routes/order.routes");
 const chatRoutes = require("./routes/chat.routes");
 const pageRoutes = require("./routes/page.routes");
+// --- MODE WEBHOOK (uncomment ini kalo mau pake webhook) ---
+// const telegramRoutes = require("./routes/telegram.routes");
 
 const app = express();
 
@@ -19,6 +21,8 @@ app.use(express.urlencoded({ extended: true })); // buat baca body dari form HTM
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/chat", chatRoutes);
+// --- MODE WEBHOOK (uncomment ini kalo mau pake webhook) ---
+// app.use("/api/telegram", telegramRoutes);
 app.use("/", pageRoutes);
 
 const PORT = process.env.PORT || 3000;
